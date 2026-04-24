@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+
+import argparse
+import cv2
+
+VERSION: str = "1.0.0"
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser("tiv")
+    parser.add_argument("-v", "--version", action="version", version=VERSION, help="show the version and exit")
+    parser.add_argument("-H", "--height", type=int, help="set the display height in characters")
+    parser.add_argument("-w", "--width", type=int, help="set the display width in characters")
+    parser.add_argument("image", help="an image file")
+    return parser.parse_args()
+
+def display_image(filename: str, width: int, height: int) -> None:
+    image = cv2.imread(filename, cv2.IMREAD_COLOR)
+    if image is None:
+        print(f"tiv: error: failed to read image {filename}")
+        return
+    h, w = image.shape[:2]
+    ratio = h / w
+    if height:
+        h = height * 2
+        w = int(h / ratio)
+    elif width:
+        w = width
+        h = int(width * ratio)
+    else:
+        w = 40
+        h = int(w * ratio)
+    small_image = cv2.resize(image, (w, h), interpolation=cv2.INTER_AREA)
+    for y in range(0, h, 2):
+        for x in range(w):
+            b, g, r = small_image[y, x]
+            print(f"\033[38;2;{r};{g};{b}m", end="")
+            if y + 1 < h:
+                b, g, r = small_image[y + 1, x]
+                print(f"\033[48;2;{r};{g};{b}m", end="")
+            print("▀", end="")
+        print("\033[0m")
+
+if __name__ == "__main__":
+    args = parse_args()
+    display_image(args.image, args.width, args.height)
